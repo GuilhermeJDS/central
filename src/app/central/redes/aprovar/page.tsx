@@ -6,7 +6,7 @@ import { calendar, startMetricool, type Post } from "@/lib/central/metricool";
 export const dynamic="force-dynamic";
 const path="/central/redes/aprovar";
 function fingerprint(p:Post) {
-  return createHash("sha256").update(JSON.stringify([p.id,p.uuid,p.text,p.media,p.publicationDate,p.providers.map(v=>v.network),p.tiktokData,p.instagramData])).digest("hex");
+  return createHash("sha256").update(JSON.stringify([p.uuid,p.text,p.media,p.publicationDate,p.providers.map(v=>v.network),p.tiktokData,p.instagramData])).digest("hex");
 }
 async function conectar() {
   "use server";
@@ -30,10 +30,20 @@ async function aprovar(form:FormData) {
     for(const post of posts) {
       if(!post.draft) continue;
       if(!post.media?.length || Date.parse(post.publicationDate.dateTime.slice(0,19)+"-03:00")<=Date.now()) throw Error("Confira a mídia e o horário no calendário.");
-      const {providers,...fields}=post;
-      const info={...fields,providers:providers.map(p=>({network:p.network})),autoPublish:true,draft:false};
+      const networks = post.providers.map(provider => provider.network);
+      // Calendar responses include defaults for other networks that the update endpoint rejects.
+      const fields = Object.fromEntries(Object.entries(post).filter(([key]) =>
+        !key.endsWith("Data") || networks.some(network => key === network + "Data")
+      ));
+      const info = {
+        ...fields,
+        providers: networks.map(network => ({network})),
+        ...(networks.includes("instagram") && {instagramData: {...post.instagramData, autoPublish:true}}),
+        autoPublish:true,
+        draft:false
+      };
       const saved=await c.call("updatescheduledpost",{blogId:c.blogId,id:String(post.id),uuid:post.uuid,info:JSON.stringify(info)});
-      if(saved?.draft!==false || String(saved?.id)!==String(post.id)) throw Error("Confira o estado no calendário antes de tentar novamente.");
+      if(saved?.draft!==false || saved?.autoPublish!==true || String(saved?.uuid)!==post.uuid) throw Error("Confira o estado no calendário antes de tentar novamente.");
       count++;
     }
   } catch (e) {error=e instanceof Error?e.message:"Não foi possível confirmar o agendamento.";}
