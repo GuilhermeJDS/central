@@ -29,6 +29,7 @@ export default async function Espacos() {
   const pendentes = ativos.filter(l => !l.responsavel?.trim() || !l.contato?.trim());
   const fechados = dados.leads.filter(l => l.status === "fechado");
   return <div style={{maxWidth:1050,margin:"0 auto",padding:"20px 0 60px"}}>
+    <Link href="/central/rotina">Abrir rotina e aprovações</Link>
     <p>ÁREAS DE TRABALHO</p><h1>Seus projetos</h1>
     <p>Cada área guarda seu contexto e responde pedidos próprios. Os departamentos da Central continuam usando a ficha principal.</p>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16,margin:"24px 0"}}>

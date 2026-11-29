@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/rotina-lumina",
+      "schedule": "15 9 * * *"
+    }
+  ]
+}

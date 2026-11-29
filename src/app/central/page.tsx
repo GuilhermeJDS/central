@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AtualizarAgora } from "@/components/central/atualizar";
 import { CabecaPagina, MarcaExemplo, SeletorPeriodo } from "@/components/central/cabeca";
 import { EquipeChefes } from "@/components/central/inicio";
@@ -38,6 +39,7 @@ export default async function PaginaInicio({ searchParams }: { searchParams: Pro
     return (
       <>
         <CabecaPagina secao="Início" titulo={c.nomeNegocio ? `Bem-vindo à ${c.nomeNegocio}` : "Bem-vindo"} subtitulo="Antes do primeiro trabalho, três passos rápidos. Os opcionais dá para fazer depois." />
+        <Link href="/central/rotina">Abrir rotina e aprovações</Link>
         <PrimeirosPassos passos={passos} nomeNegocio={c.nomeNegocio || "sua empresa"} />
       </>
     );
@@ -60,6 +62,7 @@ export default async function PaginaInicio({ searchParams }: { searchParams: Pro
         <AtualizarAgora />
       </CabecaPagina>
 
+      <Link href="/central/rotina">Abrir rotina e aprovações</Link>
       <CardNorte
         acoes={norte.dado.acoes}
         ceu={norte.dado.ceu}
