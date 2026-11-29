@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { etapas, etapaAtual } from "./etapas";
 import { z } from "zod";
 import { contaCentral, contaCentralLeitura, contaCentralGeracao } from "@/app/central/_lib/sessao";
 import { prisma } from "@/lib/prisma";
@@ -36,7 +37,7 @@ export async function dadosEspacos() {
   const [engenharia, ofertas, sites, respostas, registros] = await Promise.all([
     ler(accountId, "engenharia"), ler(accountId, "ofertas"), ler(accountId, "sites"),
     Promise.all(["engenharia","ofertas","sites"].map(e => ler(accountId, "resposta." + e))),
-    prisma.config.findMany({ where: { chave: { startsWith: chave(accountId, "lead.") } }, orderBy: { atualizadoEm: "desc" }, take: 200 }),
+    prisma.config.findMany({ where: { chave: { startsWith: chave(accountId, "lead.") } }, orderBy: { atualizadoEm: "desc" } }),
   ]);
   const leads = registros.flatMap(r => { try { const x = JSON.parse(r.valor) as Lead; return x.id && x.nome ? [x] : []; } catch { return []; } });
   return { engenharia, ofertas, sites, respostas, leads };
@@ -211,4 +212,18 @@ export async function registrarOportunidade(form: FormData) {
   try { await prisma.config.create({data:{chave:k,valor:JSON.stringify(lead)}}); }
   catch(e) { if (!(e && typeof e === "object" && "code" in e && e.code === "P2002")) throw e; }
   revalidatePath("/central/espacos");
+}
+
+export async function moverEtapa(form:FormData){
+  const {accountId}=await contaCentral();
+  const id=String(form.get("id")), destino=String(form.get("status")), origem=String(form.get("origem"));
+  if(!etapas.some(([s])=>s===destino)) throw Error("Etapa inválida.");
+  const lead=await lerLead(accountId,id);
+  if(etapaAtual(lead.status)===origem && destino!==origem){
+    const k=chave(accountId,"lead."+id);
+    const raw=await ler(accountId,"lead."+id);
+    const atual=JSON.parse(raw) as Lead;
+    if(etapaAtual(atual.status)===origem) await prisma.config.updateMany({where:{chave:k,valor:raw},data:{valor:JSON.stringify({...atual,status:destino})}});
+  }
+  revalidatePath("/central/espacos");revalidatePath("/central/rotina");
 }

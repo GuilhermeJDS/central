@@ -84,9 +84,10 @@ export function BarraLateral({
     {
       rotulo: null,
       itens: [
-        { href: "/central", rotulo: "Início", icone: "inicio" },
-        { href: "/central/espacos", rotulo: "Meus projetos", icone: "ficha" },
+        { href: "/central/rotina", rotulo: "Rotina e aprovações", icone: "inicio" },
+        { href: "/central/espacos", rotulo: "CRM de clínicas", icone: "ficha" },
         { href: "/central/decisoes", rotulo: "Decisões", icone: "decisoes", contador: pendentesAgora },
+        { href: "/central/resumo", rotulo: "Resumo da equipe", icone: "inicio" },
         { href: "/central/linha", rotulo: "Linha do tempo", icone: "linha" },
       ],
     },
