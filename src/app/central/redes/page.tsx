@@ -29,6 +29,7 @@ export default async function PaginaCronograma({ searchParams }: { searchParams:
       <TopoChefe secao={secaoCom("Cronograma", filtro)} titulo="Cronograma" chefe={info.chefe} frase="O que sai em cada dia, em todas as redes. Arraste para mudar a data.">
         <PedirChefe slug="redes" chefe={info.chefe} leitura={false} ticketInicial={null} exemplo={!c.accountId} embutido />
       </TopoChefe>
+      <a href="/central/redes/aprovar" style={{display:"inline-block",padding:"10px 14px",textDecoration:"underline"}}>Aprovar postagens no Metricool</a>
       <Cronograma pecas={pecas} mes={mes} hoje={hoje} rede={filtro?.slug ?? null} nomeNegocio={c.nomeNegocio} />
       <LeituraChefe chefe={info.chefe} a={analise.dado} />
     </>
