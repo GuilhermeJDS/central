@@ -30,19 +30,35 @@ export async function ofertas() {
   });
 }
 
+async function clinicasMapaAberto() {
+  const query='[out:json][timeout:18];area["IBGE:GEOCODIGO"="2933307"]->.cidade;nwr(area.cidade)["amenity"~"^(clinic|dentist|doctors)$"]["name"];out tags 100;';
+  const response=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:query}),cache:"no-store",signal:AbortSignal.timeout(25000)});
+  if(!response.ok) throw Error("Mapa indisponível.");
+  const result=z.object({elements:z.array(z.object({type:z.enum(["node","way","relation"]),id:z.number(),tags:z.record(z.string(),z.string())}))}).parse(await response.json());
+  return result.elements.map(e=>{
+    const t=e.tags;
+    return {placeId:"osm:"+e.type+":"+e.id,nome:t.name,categoria:t.amenity==="dentist"?"Odontologia":"Atendimento em saúde",endereco:[t["addr:street"],t["addr:housenumber"],t["addr:suburb"]].filter(Boolean).join(", ")||null,site:t["contact:website"]||t.website||null,telefone:t["contact:phone"]||t.phone||null,linkMaps:"https://www.openstreetmap.org/"+e.type+"/"+e.id};
+  });
+}
 async function clinicas(account: string, date: string) {
   const termos = ["clínica odontológica","clínica de estética","ortodontista","endocrinologista","dermatologista"];
   const index = Math.floor(Date.parse(date)/86400000)%termos.length;
-  const {lugares} = await buscarVizinhos(termos[index], "Vitória da Conquista, BA",null,12);
-  const found = lugares.filter(l=>!l.site || /instagram\.com|linktr\.ee|facebook\.com/i.test(l.site)).slice(0,4);
+  let lugares;
+  try { lugares=(await buscarVizinhos(termos[index], "Vitória da Conquista, BA",null,12)).lugares; } catch { lugares=await clinicasMapaAberto(); }
+  const found = lugares.filter(l=>!l.site || /instagram\.com|linktr\.ee|facebook\.com/i.test(l.site));
+  const existentes=await db.findMany({where:{chave:{startsWith:"espacos."+account+".lead."}},select:{valor:true}});
+  const normal=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  const nomes=new Set(existentes.flatMap(r=>{try{return [normal(JSON.parse(r.valor).nome)]}catch{return []}}));
   let novos = 0;
   for (const l of found) {
+    if(novos>=4) break;
+    if(!l.nome || nomes.has(normal(l.nome))) continue;
     const id = digest(l.placeId.trim().toLocaleLowerCase("pt-BR")).slice(0,32);
     const lead = {id,nome:l.nome,categoria:l.categoria,endereco:l.endereco,maps:l.linkMaps,site:l.site,criado:new Date().toISOString(),status:"qualificando",
-      evidencia:[l.linkMaps,l.telefone && "Telefone público do estabelecimento: "+l.telefone].filter(Boolean).join("\n"),
+      evidencia:[l.placeId.startsWith("osm:") ? "© OpenStreetMap contributors" : "Google Maps",l.linkMaps,l.telefone && "Telefone público do estabelecimento: "+l.telefone].filter(Boolean).join("\n"),
       mensagem:"Oi, tudo bem? Trabalho com sites aqui em Vitória da Conquista. Preparei uma ideia de página para "+l.nome+". Com quem posso falar para mostrar?",
       rascunhoSite:{titulo:l.nome,apresentacao:l.endereco?"Atendimento em "+l.endereco+".":"Informações de atendimento.",servicos:[],chamada:"Consultar formas de atendimento"}};
-    if(await insert("espacos."+account+".lead."+id,JSON.stringify(lead))) novos++;
+    if(await insert("espacos."+account+".lead."+id,JSON.stringify(lead))) {novos++;nomes.add(normal(l.nome));}
   }
   return novos+" nova(s) oportunidade(s) com mensagem e prévia privada.";
 }
@@ -72,7 +88,7 @@ export async function run(account:string) {
     }
     let value;
     try {value={status:"ok",mensagem:await job()};}
-    catch { value={status:"pendente",mensagem:name==="clinicas"?"Verifique o Rastro ou a chave do Google Places.":name==="novela"?"Confira a conexão e o saldo da IA.":"Confira a conexão com a vitrine."}; }
+    catch { value={status:"pendente",mensagem:name==="clinicas"?"Busca indisponível no Rastro e no mapa alternativo. Tente novamente.":name==="novela"?"Confira a conexão e o saldo da IA.":"Confira a conexão com a vitrine."}; }
     await db.updateMany({where:{chave:key,valor:claim},data:{valor:JSON.stringify(value)}});
   }
   await Promise.all([stage("clinicas",()=>clinicas(account,date)),stage("novela",()=>novela(account,date)),stage("ofertas",async()=> (await ofertas()).length+" oferta(s) de afiliado vigente(s) na vitrine.")]);
