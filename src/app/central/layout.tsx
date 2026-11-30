@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 
 import { blocoDecisoes, contexto } from "./_lib/painel";
 import { podeGerarNaCentral, temaCentral } from "./_lib/sessao";
+import { NavegacaoMobile } from "./navegacao-mobile";
 import "./central.css";
 import "./central-equipe.css";
 import "./estudio.css";
@@ -20,7 +21,7 @@ import "./guias.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Central", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Central", manifest: "/central.webmanifest", appleWebApp: { capable: true, title: "Central Lumina", statusBarStyle: "default" }, robots: { index: false, follow: false } };
 
 export default async function LayoutCentral({ children }: { children: ReactNode }) {
   const [c, tema] = await Promise.all([contexto(), temaCentral()]);
@@ -67,6 +68,7 @@ export default async function LayoutCentral({ children }: { children: ReactNode 
           </TravaChefes>
         </div>
       </main>
+      <NavegacaoMobile/>
     </div>
   );
 }
