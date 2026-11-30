@@ -1,4 +1,5 @@
 import "../operacao.css";
+import { Roteiro } from "./roteiro";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { calendar } from "@/lib/central/metricool";
@@ -58,7 +59,15 @@ export default async function Rotina(){
   {steps.length>0&&<section className="op-panel"><h2>Execução de hoje</h2>{steps.map(s=>{const v=JSON.parse(s.valor);return <p key={s.chave}><b>{s.chave.split(".").pop()}</b> · {v.mensagem||"Em andamento"}</p>})}</section>}
   <section className="op-panel" id="ofertas"><div className="op-heading"><h2>Revisão de ofertas da vitrine</h2><a href="https://mandaboa.com/" target="_blank" rel="noreferrer">Abrir Manda Boa ↗</a></div>    {offers===null?<p>Leitura da vitrine indisponível.</p>:offers.length===0?<p>Nenhuma oferta afiliada com preço vigente. <a href="https://ofertas.labslumina.com/admin/ofertas" target="_blank" rel="noreferrer">Revisar os rascunhos da vitrine</a></p>:offers.map(o=>{const envio=enviados.find(s=>s.chave===base+"envio."+o.version);return <article key={o.id}><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{o.text}</p>{envio?<p>{envio.valor}</p>:<form action={enviarOferta}><input type="hidden" name="version" value={o.version}/><button disabled={!canal}>Aprovar e enviar ao grupo</button></form>}</article>})}
 </section>
-  <section className="op-panel" id="roteiros"><h2>Roteiros da Frutovela</h2>{!episodes.length&&<p>O primeiro roteiro aparece após a preparação.</p>}{episodes.map(e=>{const date=e.chave.slice(-10);return <details key={e.chave}><summary>Episódio de {date}</summary><p style={{whiteSpace:"pre-wrap"}}>{e.valor}</p>{approved.some(a=>a.chave===base+"aprovado."+date)?<p>Roteiro aprovado para produção.</p>:<form action={aprovarEpisodio}><input type="hidden" name="date" value={date}/><button>Aprovar roteiro</button></form>}</details>})}
+  <section className="op-panel" id="roteiros"><h2>Roteiros da Frutovela</h2>{!episodes.length&&<p>O primeiro roteiro aparece após a preparação.</p>}{episodes.map(e => {
+    const date = e.chave.slice(-10);
+    const aprovado = approved.some(a => a.chave === base + "aprovado." + date);
+    return <details key={e.chave}>
+      <summary>{date.split("-").reverse().join("/")} · {aprovado ? "Aprovado para produção" : "Aguardando revisão"}</summary>
+      <Roteiro texto={e.valor} aprovado={aprovado}/>
+      {!aprovado && <form action={aprovarEpisodio}><input type="hidden" name="date" value={date}/><BotaoAguardar normal="Aprovar roteiro" aguardando="Aprovando…"/></form>}
+    </details>;
+  })}
 </section></main>;
 }
 async function ResumoRedes({accountId}:{accountId:string}){
