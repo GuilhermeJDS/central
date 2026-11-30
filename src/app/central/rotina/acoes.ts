@@ -47,3 +47,17 @@ export async function enviarOferta(form:FormData){
   await config(chave,estado);
   revalidatePath("/central/rotina");
 }
+export async function registrarEnvioManual(versao: string) {
+  const { accountId } = await contaCentral();
+  if (!/^[a-f0-9]{64}$/.test(versao)) throw Error("Oferta inválida.");
+  const chave = prefix(accountId) + "envio." + versao;
+  const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  // A confirmação acontece depois da postagem, inclusive se o cupom acabou nesse intervalo.
+  await prisma.config.upsert({
+    where: { chave },
+    create: { chave, valor: "Postagem manual confirmada em " + agora },
+    update: {},
+  });
+  revalidatePath("/central/rotina");
+  return "Registro conferido.";
+}
