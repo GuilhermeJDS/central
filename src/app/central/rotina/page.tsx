@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { calendar } from "@/lib/central/metricool";
 import { dadosEspacos } from "../espacos/acoes";
+import { descreverRetorno, hojeEmBrasilia } from "../espacos/retorno";
 import { etapas, etapaAtual, proximo } from "../espacos/etapas";
 import { Columns3, ShoppingBag, Clapperboard, CalendarDays } from "lucide-react";
 import Link from "next/link";
@@ -29,16 +30,21 @@ export default async function Rotina(){
   const fila=offers?.filter(o=>!enviados.some(e=>e.chave===base+"envio."+o.version)).length;
   const pendentes=episodes.filter(e=>!approved.some(a=>a.chave===base+"aprovado."+e.chave.slice(-10))).length;
   const prioridades = ["pronto", "negociacao", "contatado", "previa"];
-  const proximasClinicas = prioridades.flatMap(etapa =>
-    leads.filter(lead => etapaAtual(lead.status) === etapa)
-  ).slice(0, 5);
+  const hoje = hojeEmBrasilia();
+  const abertas = leads.filter(l => !["fechado", "descartado"].includes(etapaAtual(l.status)));
+  const vencendo = abertas.filter(l => l.retorno && l.retorno <= hoje)
+    .sort((a,b) => (a.retorno || "").localeCompare(b.retorno || ""));
+  const semPrazo = prioridades.flatMap(etapa =>
+    abertas.filter(l => !l.retorno && etapaAtual(l.status) === etapa)
+  );
+  const proximasClinicas = [...vencendo, ...semPrazo].slice(0, 5);
   return <main className="op-shell"><header className="op-head"><div><p className="op-over">Lumina Digital</p><h1>Rotina e aprovações</h1><p>Preparação diária às 6h15 · Brasília</p></div><div className="op-controls"><span className="op-state">{active?"Rotina ativa":subscription?.valor==="pausada"?"Rotina pausada":"Aguardando ativação"}</span><form action={executar}><BotaoAguardar normal={active?"Preparar agora":"Ativar e preparar"} aguardando="Preparando…"/></form>{active&&<form action={pausar}><button className="op-secondary">Pausar</button></form>}</div></header>
   <section className="op-panel" aria-labelledby="revisar-hoje">
     <div className="op-heading"><h2 id="revisar-hoje">Para revisar agora</h2><Link href="/central/redes/aprovar">Ver prévias das redes →</Link></div>
     {pendentes > 0 && <p><a href="#roteiros">Revisar {pendentes} {pendentes === 1 ? "roteiro da Frutovela" : "roteiros da Frutovela"} →</a></p>}
     {proximasClinicas.map(lead => <article key={lead.id}>
       <strong>{lead.nome}</strong>
-      <p>{etapas.find(([id]) => id === etapaAtual(lead.status))?.[1]} · {proximo(lead)}</p>
+      <p>{etapas.find(([id]) => id === etapaAtual(lead.status))?.[1]} · {proximo(lead)}{lead.retorno && <> · <strong>{descreverRetorno(lead.retorno, hoje)}</strong></>}</p>
       <Link href={"/central/espacos?ficha=" + encodeURIComponent(lead.id) + "#ficha"}>Abrir ficha →</Link>
     </article>)}
     {!proximasClinicas.length && <p>As clínicas em preparo de prévia, prontas para contato ou em acompanhamento aparecerão aqui.</p>}
