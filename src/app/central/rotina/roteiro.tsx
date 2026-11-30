@@ -1,3 +1,5 @@
+import { Ensaio } from "./ensaio";
+
 type Props = { texto: string; aprovado: boolean };
 
 export function Roteiro({ texto, aprovado }: Props) {
@@ -15,6 +17,7 @@ export function Roteiro({ texto, aprovado }: Props) {
         <summary>{m[0].replace(/^\s*#+\s*/, "").replace(/\*\*/g, "").trim()}</summary>
         {aprovado && i === 0 && <p><strong>Cena para o teste de voz e personagem</strong></p>}
         <p style={{whiteSpace:"pre-wrap", overflowWrap:"anywhere"}}>{corpo}</p>
+        {aprovado && i === 0 && <Ensaio cena={corpo}/>}
       </details>;
     })}
   </div>;
