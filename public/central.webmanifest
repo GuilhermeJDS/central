@@ -1,0 +1,23 @@
+{
+  "id": "/central/",
+  "name": "Central Lumina",
+  "short_name": "Central Lumina",
+  "start_url": "/central/rotina",
+  "scope": "/central/",
+  "display": "standalone",
+  "background_color": "#101822",
+  "theme_color": "#101822",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/apple-icon",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
