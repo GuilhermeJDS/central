@@ -1,4 +1,5 @@
 import "../operacao.css";
+import { descreverRetorno, hojeEmBrasilia } from "./retorno";
 import { etapas, etapaAtual, proximo } from "./etapas";
 import Link from "next/link";
 import { CopiarTexto } from "@/components/central/copiar";
@@ -23,6 +24,7 @@ const campo={display:"block",width:"100%",margin:"6px 0 12px",padding:10};
 type Filtros={q?:string; etapa?:string; ficha?:string};
 export default async function Espacos({searchParams}:{searchParams:Promise<Filtros>}) {
   const [dados, base, filtros]=await Promise.all([dadosEspacos(), enderecoPublico(),searchParams]);
+  const hoje = hojeEmBrasilia();
   const leads=dados.leads;
   const normal=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const q=(filtros.q||"").trim();
@@ -36,6 +38,7 @@ export default async function Espacos({searchParams}:{searchParams:Promise<Filtr
           <form action={atualizarLead}>
             <input type="hidden" name="id" value={lead.id}/>
             <label>Etapa <select name="status" defaultValue={lead.status || "pesquisado"} style={campo}>{etapas.map(([valor,rotulo])=><option key={valor} value={valor}>{rotulo}</option>)}</select></label>
+            <label>Data do próximo retorno <input type="date" name="retorno" defaultValue={lead.retorno || ""} style={campo}/></label>
             <label>Responsável confirmado <input name="responsavel" maxLength={150} defaultValue={lead.responsavel || ""} style={campo}/></label>
             <label>Contato direto confirmado <input name="contato" maxLength={300} defaultValue={lead.contato || ""} style={campo}/></label>
             <label>Evidências e observações <textarea name="evidencia" maxLength={2000} defaultValue={lead.evidencia || ""} rows={3} style={campo}/></label>
@@ -67,7 +70,7 @@ export default async function Espacos({searchParams}:{searchParams:Promise<Filtr
   <form className="op-filter"><label>Buscar clínica<input name="q" defaultValue={q} placeholder="Nome, especialidade ou responsável"/></label><label>Etapa<select name="etapa" defaultValue={grupo}><option value="">Todas as etapas</option>{etapas.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><button>Filtrar</button>{(q||grupo)&&<Link href="/central/espacos">Limpar</Link>}</form>
   <div className="op-board">{etapas.filter(([id])=>!grupo||id===grupo).map(([id,label])=>{
     const cards=visiveis.filter(l=>etapaAtual(l.status)===id);
-    return <section key={id} className="op-lane" data-stage={id}><header><h3>{label}</h3><b>{cards.length}</b></header>{!cards.length&&<p className="op-empty">Sem clínicas nesta etapa</p>}{cards.map(l=><article key={l.id} className="op-ticket"><Link className="op-name" href={link(l.id)}>{l.nome}</Link><small>{l.categoria||"Especialidade a confirmar"}</small><p>{proximo(l)}</p><Link href={link(l.id)}>Abrir ficha ↗</Link><form action={moverEtapa}><input type="hidden" name="id" value={l.id}/><input type="hidden" name="origem" value={id}/><label>Mover para<select name="status" defaultValue={id}>{etapas.map(([e,t])=><option key={e} value={e}>{t}</option>)}</select></label><BotaoAguardar normal="Mover" aguardando="Movendo…"/></form></article>)}</section>})}</div></section>
+    return <section key={id} className="op-lane" data-stage={id}><header><h3>{label}</h3><b>{cards.length}</b></header>{!cards.length&&<p className="op-empty">Sem clínicas nesta etapa</p>}{cards.map(l=><article key={l.id} className="op-ticket"><Link className="op-name" href={link(l.id)}>{l.nome}</Link><small>{l.categoria||"Especialidade a confirmar"}</small><p>{proximo(l)}</p>{l.retorno && <strong>{descreverRetorno(l.retorno, hoje)}</strong>}<Link href={link(l.id)}>Abrir ficha ↗</Link><form action={moverEtapa}><input type="hidden" name="id" value={l.id}/><input type="hidden" name="origem" value={id}/><label>Mover para<select name="status" defaultValue={id}>{etapas.map(([e,t])=><option key={e} value={e}>{t}</option>)}</select></label><BotaoAguardar normal="Mover" aguardando="Movendo…"/></form></article>)}</section>})}</div></section>
   <details open={filtros.ficha==="nova"} id="captar" className="op-panel"><summary>Buscar ou cadastrar clínica</summary>      <form action={pesquisarClinica} style={{display:"flex",gap:10,flexWrap:"wrap",margin:"16px 0"}}>
         <label>Nome ou busca <input name="nome" required minLength={2} maxLength={150} placeholder="Ex.: clínica de estética" style={{display:"block",padding:10}}/></label>
         <label>Cidade <input name="cidade" required minLength={2} maxLength={150} defaultValue="Vitória da Conquista" style={{display:"block",padding:10}}/></label>
