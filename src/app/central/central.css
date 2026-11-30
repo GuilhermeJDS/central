@@ -1480,3 +1480,19 @@ textarea.cx-input { min-height: 120px; resize: vertical; }
 
 /* Escuro: opção marcada precisa contrastar com o card. */
 .central[data-tema="escuro"] .cx-opcao input:checked + span { background: var(--cx-tinta); border-color: var(--cx-tinta); color: var(--cx-sobre-tinta); }
+
+.lumina-abas { display:none; }
+@media (max-width: 700px) {
+  .central.cx .cx-principal { padding:14px 14px calc(88px + env(safe-area-inset-bottom)); }
+  .central.cx .cx-fundo { display:none; }
+  .central.cx .cx-conteudo { min-width:0; gap:14px; }
+  .lumina-abas { position:fixed; z-index:15; bottom:0; left:0; right:0; display:flex;
+    padding:5px 12px calc(5px + env(safe-area-inset-bottom)); background:var(--cx-papel, #fff);
+    color:var(--cx-tinta); border-top:1px solid var(--cx-borda, #8893a3); }
+  .central[data-tema="escuro"] .lumina-abas { background:#101822; color:#deebfa; }
+  .lumina-abas a { display:flex; flex:1; flex-direction:column; gap:2px; min-height:45px;
+    align-items:center; justify-content:center; font-size:13px; font-weight:650; color:inherit; text-decoration:none; border-radius:10px; }
+  .lumina-abas a[aria-current] { color:#10468d; background:#e6efff; }
+  [data-tema="escuro"] .lumina-abas a[aria-current] { color:#c8ddff; background:#233650; }
+  .central.cx :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { font-size:16px; }
+}
