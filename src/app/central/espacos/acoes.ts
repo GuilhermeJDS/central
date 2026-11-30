@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { retornoDaEtapa } from "./retorno";
 import { etapas, etapaAtual } from "./etapas";
 import { z } from "zod";
 import { contaCentral, contaCentralLeitura, contaCentralGeracao } from "@/app/central/_lib/sessao";
@@ -12,7 +13,7 @@ import { criarExecucao, marcarRodando, concluirExecucao, falharExecucao } from "
 
 const ESPACOS = { engenharia: "Lumina Engenharia", ofertas: "Lumina Ofertas", sites: "Sites para clínicas" } as const;
 type Espaco = keyof typeof ESPACOS;
-type Lead = { id: string; nome: string; endereco: string | null; site: string | null; maps: string | null; categoria: string | null; criado: string; mensagem?: string; status?: string; responsavel?: string; contato?: string; evidencia?: string; previa?: string; compartilhamento?: { token: string; expiraEm: string }; rascunhoSite?: { titulo: string; apresentacao: string; servicos: string[]; chamada: string } };
+type Lead = { id: string; nome: string; endereco: string | null; site: string | null; maps: string | null; categoria: string | null; criado: string; mensagem?: string; retorno?: string; status?: string; responsavel?: string; contato?: string; evidencia?: string; previa?: string; compartilhamento?: { token: string; expiraEm: string }; rascunhoSite?: { titulo: string; apresentacao: string; servicos: string[]; chamada: string } };
 const validar = (v: string): v is Espaco => Object.hasOwn(ESPACOS, v);
 const prefixo = (conta: string) => `espacos.${conta}.`;
 const chave = (conta: string, parte: string) => prefixo(conta) + parte;
@@ -94,8 +95,9 @@ export async function atualizarLead(form: FormData) {
   const status = String(form.get("status") ?? "");
   if (!["pesquisado","qualificando","previa","pronto","contatado","negociacao","fechado","descartado"].includes(status)) throw new Error("Etapa inválida.");
   const campo = (nome: string, max: number) => String(form.get(nome) ?? "").trim().slice(0,max);
-  await gravar(accountId, "lead." + id, JSON.stringify({...lead, status, responsavel: campo("responsavel",150), contato: campo("contato",300), evidencia: campo("evidencia",2000), previa: campo("previa",500)}));
+  await gravar(accountId, "lead." + id, JSON.stringify({...lead, status, retorno: retornoDaEtapa(lead.status, status, form.has("retorno") ? campo("retorno", 20) : lead.retorno || ""), responsavel: campo("responsavel",150), contato: campo("contato",300), evidencia: campo("evidencia",2000), previa: campo("previa",500)}));
   revalidatePath("/central/espacos");
+  revalidatePath("/central/rotina");
 }
 export async function rascunharContato(form: FormData) {
   const { accountId } = await contaCentralGeracao();
@@ -223,7 +225,7 @@ export async function moverEtapa(form:FormData){
     const k=chave(accountId,"lead."+id);
     const raw=await ler(accountId,"lead."+id);
     const atual=JSON.parse(raw) as Lead;
-    if(etapaAtual(atual.status)===origem) await prisma.config.updateMany({where:{chave:k,valor:raw},data:{valor:JSON.stringify({...atual,status:destino})}});
+    if(etapaAtual(atual.status)===origem) await prisma.config.updateMany({where:{chave:k,valor:raw},data:{valor:JSON.stringify({...atual,status:destino,retorno:retornoDaEtapa(atual.status,destino,atual.retorno || "")})}});
   }
   revalidatePath("/central/espacos");revalidatePath("/central/rotina");
 }
