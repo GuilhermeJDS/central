@@ -105,15 +105,15 @@ export async function metricool(account:string) {
     return body.data ?? body;
   };
 }
-export type Post = {id:number;uuid:string;text:string;draft:boolean;providers:{network:string;status?:string}[];media:string[];publicationDate:{dateTime:string;timezone:string};tiktokData?:Record<string,unknown>;instagramData?:Record<string,unknown>};
+export type Post = {id:number;uuid:string;text:string;draft:boolean;providers:{network:string;status?:string;publicUrl?:string}[];media:string[];publicationDate:{dateTime:string;timezone:string};tiktokData?:Record<string,unknown>;instagramData?:Record<string,unknown>};
 type Brand = {id:number;networksData?:{tiktokData?:string;instagramData?:string}};
-export async function calendar(account:string) {
+export async function calendar(account:string, historyDays=0) {
   const call=await metricool(account);
   if(!call) return null;
   const brands:Brand[]=await call("getbrandsettings",{});
   const brand=brands.find(b=>b.networksData?.tiktokData==="filipecerqueira0" && b.networksData?.instagramData==="luminaengbr");
   if(!brand) throw Error("Conecte a marca que contém @filipecerqueira0 e @luminaengbr.");
   const day=(offset:number)=>new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()+offset*86400000);
-  const rows:Post[]=await call("getscheduledposts",{brandId:String(brand.id),fromDate:day(0)+"T00:00:00-03:00",toDate:day(7)+"T23:59:59-03:00",timezone:zone});
+  const rows:Post[]=await call("getscheduledposts",{brandId:String(brand.id),fromDate:day(-historyDays)+"T00:00:00-03:00",toDate:day(7)+"T23:59:59-03:00",timezone:zone});
   return {call,blogId:String(brand.id),rows:rows.filter(p=>p.providers.length===1 && ["tiktok","instagram"].includes(p.providers[0].network)).sort((a,b)=>a.publicationDate.dateTime.localeCompare(b.publicationDate.dateTime))};
 }
